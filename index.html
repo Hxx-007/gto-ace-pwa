@@ -1,0 +1,1163 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>GTO Ace | 德州扑克 GTO 教学 App</title>
+  <meta name="description" content="GTO Ace 是一款德州扑克 GTO 教学 PWA，支持残局练习、GTO 表格和牌局路线模拟。" />
+  <meta name="theme-color" content="#0f1518" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="GTO Ace" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png" />
+  <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png" />
+  <link rel="icon" type="image/png" sizes="512x512" href="./icons/icon-512.png" />
+  <style>
+    :root {
+      --bg: #0f1518;
+      --panel: #172025;
+      --panel-2: #1d292f;
+      --line: rgba(255, 255, 255, 0.09);
+      --text: #f3f6f4;
+      --muted: #9aa8a2;
+      --green: #44c27a;
+      --green-soft: rgba(68, 194, 122, 0.14);
+      --gold: #f2c15f;
+      --red: #ef6461;
+      --blue: #74a7ff;
+      --shadow: 0 22px 70px rgba(0, 0, 0, 0.32);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html {
+      scroll-behavior: smooth;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: grid;
+      place-items: center;
+      background:
+        radial-gradient(circle at 20% 5%, rgba(68, 194, 122, 0.18), transparent 30%),
+        radial-gradient(circle at 88% 16%, rgba(242, 193, 95, 0.12), transparent 28%),
+        #080c0e;
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI",
+        "Microsoft YaHei", "PingFang SC", Arial, sans-serif;
+      letter-spacing: 0;
+      line-height: 1.5;
+      padding: 18px;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    button,
+    input,
+    select,
+    textarea {
+      font: inherit;
+    }
+
+    button {
+      border: 0;
+      color: inherit;
+      cursor: pointer;
+    }
+
+    .phone {
+      width: min(430px, 100%);
+      min-height: min(900px, calc(100vh - 36px));
+      overflow: hidden;
+      position: relative;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 30px;
+      background: linear-gradient(180deg, #11191d 0%, #0f1518 100%);
+      box-shadow: var(--shadow);
+    }
+
+    .app {
+      height: min(900px, calc(100vh - 36px));
+      min-height: 720px;
+      overflow-y: auto;
+      scrollbar-width: none;
+      padding: 18px 16px 96px;
+    }
+
+    .app::-webkit-scrollbar {
+      display: none;
+    }
+
+    .topbar {
+      position: sticky;
+      top: -18px;
+      z-index: 10;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin: -18px -16px 18px;
+      padding: 18px 16px 12px;
+      background: rgba(15, 21, 24, 0.78);
+      backdrop-filter: blur(18px);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+    }
+
+    .app-title {
+      display: grid;
+      gap: 2px;
+    }
+
+    .app-title b {
+      font-size: 18px;
+      letter-spacing: 0;
+    }
+
+    .app-title span {
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    .round-icon {
+      width: 38px;
+      height: 38px;
+      display: grid;
+      place-items: center;
+      border-radius: 50%;
+      background: var(--panel-2);
+      border: 1px solid var(--line);
+    }
+
+    .screen {
+      display: none;
+      animation: rise 0.22s ease-out;
+    }
+
+    .screen.active {
+      display: block;
+    }
+
+    @keyframes rise {
+      from {
+        opacity: 0;
+        transform: translateY(10px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    .profile-card,
+    .card,
+    .module,
+    .panel {
+      border: 1px solid var(--line);
+      border-radius: 20px;
+      background: rgba(23, 32, 37, 0.86);
+      box-shadow: 0 16px 38px rgba(0, 0, 0, 0.16);
+    }
+
+    .profile-card {
+      position: relative;
+      overflow: hidden;
+      padding: 18px;
+    }
+
+    .profile-card::after {
+      content: "";
+      position: absolute;
+      inset: auto -42px -74px auto;
+      width: 190px;
+      height: 190px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(68, 194, 122, 0.2), transparent 68%);
+      pointer-events: none;
+    }
+
+    .profile-main {
+      position: relative;
+      z-index: 1;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      margin-bottom: 18px;
+    }
+
+    .avatar {
+      width: 58px;
+      height: 58px;
+      flex: 0 0 auto;
+      display: grid;
+      place-items: center;
+      border-radius: 18px;
+      background: linear-gradient(145deg, #f4f7f1, #b9d8c7);
+      color: #16201b;
+      font-size: 24px;
+      font-weight: 800;
+    }
+
+    .profile-main h1 {
+      margin: 0 0 4px;
+      font-size: 24px;
+      line-height: 1.1;
+    }
+
+    .profile-main p,
+    .hint,
+    .muted {
+      margin: 0;
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    .stats {
+      position: relative;
+      z-index: 1;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+    }
+
+    .stat {
+      padding: 12px;
+      border-radius: 16px;
+      background: rgba(255, 255, 255, 0.045);
+    }
+
+    .stat strong {
+      display: block;
+      margin-bottom: 4px;
+      font-size: 20px;
+    }
+
+    .stat span {
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    .section-title {
+      display: flex;
+      align-items: end;
+      justify-content: space-between;
+      gap: 14px;
+      margin: 24px 2px 12px;
+    }
+
+    .section-title h2 {
+      margin: 0;
+      font-size: 19px;
+    }
+
+    .section-title span {
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    .module-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+
+    .module {
+      min-height: 148px;
+      padding: 16px;
+      text-align: left;
+      background:
+        linear-gradient(160deg, rgba(255, 255, 255, 0.06), rgba(255, 255, 255, 0.015)),
+        var(--panel);
+    }
+
+    .module.wide {
+      grid-column: 1 / -1;
+      min-height: 118px;
+    }
+
+    .module-icon {
+      width: 42px;
+      height: 42px;
+      display: grid;
+      place-items: center;
+      margin-bottom: 18px;
+      border-radius: 14px;
+      background: var(--green-soft);
+      color: var(--green);
+      font-size: 21px;
+    }
+
+    .module h3 {
+      margin: 0 0 8px;
+      font-size: 18px;
+    }
+
+    .module p {
+      margin: 0;
+      color: var(--muted);
+      font-size: 13px;
+      line-height: 1.55;
+    }
+
+    .challenge-list {
+      display: grid;
+      gap: 12px;
+    }
+
+    .challenge {
+      width: 100%;
+      display: grid;
+      grid-template-columns: auto 1fr auto;
+      gap: 13px;
+      align-items: center;
+      padding: 14px;
+      text-align: left;
+    }
+
+    .level-badge {
+      width: 44px;
+      height: 44px;
+      display: grid;
+      place-items: center;
+      border-radius: 15px;
+      background: var(--green-soft);
+      color: var(--green);
+      font-weight: 800;
+    }
+
+    .challenge h3 {
+      margin: 0 0 4px;
+      font-size: 16px;
+    }
+
+    .tag {
+      display: inline-flex;
+      align-items: center;
+      min-height: 25px;
+      padding: 0 10px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.06);
+      color: var(--muted);
+      font-size: 12px;
+      white-space: nowrap;
+    }
+
+    .back {
+      width: 38px;
+      height: 38px;
+      display: none;
+      place-items: center;
+      border-radius: 50%;
+      background: var(--panel-2);
+      border: 1px solid var(--line);
+    }
+
+    .back.visible {
+      display: grid;
+    }
+
+    .table-felt {
+      position: relative;
+      overflow: hidden;
+      padding: 18px;
+      border-radius: 26px;
+      background:
+        radial-gradient(circle at 50% 45%, rgba(68, 194, 122, 0.2), transparent 60%),
+        linear-gradient(160deg, #173224, #111f19);
+      border: 1px solid rgba(108, 210, 143, 0.26);
+      box-shadow: inset 0 0 0 8px rgba(255, 255, 255, 0.025);
+    }
+
+    .pot {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      min-height: 32px;
+      padding: 0 12px;
+      border-radius: 999px;
+      background: rgba(0, 0, 0, 0.24);
+      color: #dff7e6;
+      font-size: 13px;
+    }
+
+    .board {
+      display: flex;
+      justify-content: center;
+      gap: 8px;
+      margin: 26px 0;
+    }
+
+    .playing-card {
+      width: 48px;
+      height: 68px;
+      display: grid;
+      place-items: center;
+      border-radius: 10px;
+      background: #f8fbf7;
+      color: #19211d;
+      font-size: 18px;
+      font-weight: 800;
+      box-shadow: 0 8px 18px rgba(0, 0, 0, 0.24);
+    }
+
+    .playing-card.red {
+      color: #ca3f3d;
+    }
+
+    .hand-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: end;
+      gap: 14px;
+    }
+
+    .hole-cards {
+      display: flex;
+      gap: 8px;
+    }
+
+    .seat {
+      color: #d9efe1;
+      font-size: 13px;
+    }
+
+    .gto-panel {
+      margin-top: 14px;
+      padding: 16px;
+      border-radius: 20px;
+      background: rgba(255, 255, 255, 0.055);
+      border: 1px solid var(--line);
+    }
+
+    .bar {
+      height: 10px;
+      overflow: hidden;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.09);
+    }
+
+    .bar span {
+      display: block;
+      height: 100%;
+      width: var(--value, 50%);
+      border-radius: inherit;
+      background: linear-gradient(90deg, var(--green), var(--gold));
+    }
+
+    .gto-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 10px;
+    }
+
+    .gto-head strong {
+      font-size: 16px;
+    }
+
+    .gto-head span {
+      color: var(--gold);
+      font-size: 18px;
+      font-weight: 800;
+    }
+
+    .action-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+      margin-top: 14px;
+    }
+
+    .action {
+      min-height: 48px;
+      border-radius: 16px;
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid var(--line);
+      font-weight: 720;
+    }
+
+    .action.primary {
+      background: var(--green);
+      color: #07100b;
+    }
+
+    .result {
+      display: none;
+      margin-top: 14px;
+      padding: 15px;
+      border-radius: 18px;
+      background: rgba(68, 194, 122, 0.13);
+      border: 1px solid rgba(68, 194, 122, 0.28);
+    }
+
+    .result.show {
+      display: block;
+    }
+
+    .result h3 {
+      margin: 0 0 8px;
+      font-size: 17px;
+    }
+
+    .result p {
+      margin: 0;
+      color: #c6d9ce;
+      font-size: 14px;
+      line-height: 1.65;
+    }
+
+    .tabs {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      padding: 5px;
+      border-radius: 18px;
+      background: rgba(255, 255, 255, 0.06);
+      margin-bottom: 14px;
+    }
+
+    .tab {
+      min-height: 38px;
+      border-radius: 14px;
+      background: transparent;
+      color: var(--muted);
+      font-size: 13px;
+      font-weight: 650;
+    }
+
+    .tab.active {
+      background: #f1f5f2;
+      color: #172018;
+    }
+
+    .matrix {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 7px;
+    }
+
+    .cell {
+      min-height: 52px;
+      display: grid;
+      place-items: center;
+      gap: 2px;
+      border-radius: 13px;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.055);
+      text-align: center;
+      font-size: 12px;
+    }
+
+    .cell strong {
+      display: block;
+      color: var(--text);
+      font-size: 14px;
+    }
+
+    .cell span {
+      color: var(--muted);
+      font-size: 11px;
+    }
+
+    .cell.hot {
+      background: rgba(68, 194, 122, 0.16);
+      border-color: rgba(68, 194, 122, 0.26);
+    }
+
+    .cell.mid {
+      background: rgba(242, 193, 95, 0.14);
+      border-color: rgba(242, 193, 95, 0.2);
+    }
+
+    .odds-table {
+      display: grid;
+      gap: 9px;
+    }
+
+    .odds-row {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 12px;
+      align-items: center;
+      padding: 13px 14px;
+      border-radius: 15px;
+      background: rgba(255, 255, 255, 0.055);
+    }
+
+    .odds-row strong {
+      font-size: 14px;
+    }
+
+    .odds-row span {
+      color: var(--gold);
+      font-weight: 800;
+    }
+
+    .form-grid {
+      display: grid;
+      gap: 12px;
+    }
+
+    label {
+      display: grid;
+      gap: 7px;
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    input,
+    select,
+    textarea {
+      width: 100%;
+      border: 1px solid var(--line);
+      border-radius: 15px;
+      background: rgba(255, 255, 255, 0.06);
+      color: var(--text);
+      padding: 13px 14px;
+      outline: none;
+    }
+
+    textarea {
+      min-height: 92px;
+      resize: vertical;
+    }
+
+    select option {
+      background: #172025;
+      color: var(--text);
+    }
+
+    .bottom-nav {
+      position: absolute;
+      left: 14px;
+      right: 14px;
+      bottom: 14px;
+      z-index: 12;
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 7px;
+      padding: 8px;
+      border-radius: 24px;
+      background: rgba(20, 28, 32, 0.92);
+      border: 1px solid var(--line);
+      backdrop-filter: blur(18px);
+      box-shadow: 0 14px 34px rgba(0, 0, 0, 0.25);
+    }
+
+    .nav-item {
+      min-height: 48px;
+      display: grid;
+      place-items: center;
+      gap: 3px;
+      border-radius: 18px;
+      background: transparent;
+      color: var(--muted);
+      font-size: 11px;
+    }
+
+    .nav-item b {
+      font-size: 18px;
+      line-height: 1;
+    }
+
+    .nav-item.active {
+      background: rgba(68, 194, 122, 0.14);
+      color: var(--green);
+    }
+
+    .notice {
+      margin-top: 14px;
+      color: var(--muted);
+      font-size: 12px;
+      line-height: 1.6;
+      text-align: center;
+    }
+
+    @media (max-width: 460px) {
+      body {
+        padding: 0;
+        background: var(--bg);
+      }
+
+      .phone {
+        width: 100%;
+        min-height: 100vh;
+        border: 0;
+        border-radius: 0;
+      }
+
+      .app {
+        height: 100vh;
+        min-height: 100vh;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="phone">
+    <main class="app">
+      <header class="topbar">
+        <button class="back" id="backButton" aria-label="返回">‹</button>
+        <div class="app-title">
+          <b id="screenTitle">GTO Ace</b>
+          <span id="screenSubtitle">德州扑克训练系统</span>
+        </div>
+        <button class="round-icon" aria-label="通知">♠</button>
+      </header>
+
+      <section class="screen active" id="home">
+        <article class="profile-card">
+          <div class="profile-main">
+            <div class="avatar">A</div>
+            <div>
+              <h1>Alex Chen</h1>
+              <p>现金局学习者 · BTN 胜率专项</p>
+            </div>
+          </div>
+          <div class="stats">
+            <div class="stat">
+              <strong>18</strong>
+              <span>已通关</span>
+            </div>
+            <div class="stat">
+              <strong>74%</strong>
+              <span>策略吻合</span>
+            </div>
+            <div class="stat">
+              <strong>6.8</strong>
+              <span>BB/100</span>
+            </div>
+          </div>
+        </article>
+
+        <div class="section-title">
+          <h2>今日训练</h2>
+          <span>推荐 20 分钟</span>
+        </div>
+
+        <div class="module-grid">
+          <button class="module wide" data-screen="practice">
+            <div class="module-icon">▶</div>
+            <h3>开始练习</h3>
+            <p>进入残局关卡，在关键节点选择行动，并立即对照 GTO 推荐策略。</p>
+          </button>
+          <button class="module" data-screen="tables">
+            <div class="module-icon">▦</div>
+            <h3>GTO 表格</h3>
+            <p>查看常见起手牌、牌型与听牌的胜率和频率参考。</p>
+          </button>
+          <button class="module" data-screen="simulator">
+            <div class="module-icon">◎</div>
+            <h3>牌局模拟</h3>
+            <p>自定义手牌、公共牌与行动线，分析本人玩家的最优路线。</p>
+          </button>
+          <button class="module" data-screen="profile">
+            <div class="module-icon">◉</div>
+            <h3>用户信息</h3>
+            <p>查看训练数据、擅长位置和当前学习目标。</p>
+          </button>
+        </div>
+      </section>
+
+      <section class="screen" id="profile">
+        <article class="profile-card">
+          <div class="profile-main">
+            <div class="avatar">A</div>
+            <div>
+              <h1>Alex Chen</h1>
+              <p>ID: GTO-2048 · 中级训练计划</p>
+            </div>
+          </div>
+          <div class="stats">
+            <div class="stat">
+              <strong>42h</strong>
+              <span>累计学习</span>
+            </div>
+            <div class="stat">
+              <strong>BTN</strong>
+              <span>优势位置</span>
+            </div>
+            <div class="stat">
+              <strong>SB</strong>
+              <span>待加强</span>
+            </div>
+          </div>
+        </article>
+
+        <div class="section-title">
+          <h2>学习画像</h2>
+          <span>最近 7 天</span>
+        </div>
+        <div class="odds-table">
+          <div class="odds-row">
+            <strong>翻牌圈持续下注准确率</strong>
+            <span>81%</span>
+          </div>
+          <div class="odds-row">
+            <strong>转牌半诈唬频率控制</strong>
+            <span>63%</span>
+          </div>
+          <div class="odds-row">
+            <strong>河牌薄价值下注识别</strong>
+            <span>58%</span>
+          </div>
+        </div>
+      </section>
+
+      <section class="screen" id="practice">
+        <div class="section-title">
+          <h2>残局关卡</h2>
+          <span>选择一个关键节点</span>
+        </div>
+        <div class="challenge-list" id="challengeList"></div>
+        <p class="notice">训练数据为教学原型示例，正式产品可接入真实 GTO 求解器与牌力计算服务。</p>
+      </section>
+
+      <section class="screen" id="hand">
+        <article class="table-felt">
+          <div class="pot" id="handPot">底池 18.5 BB · 翻牌圈</div>
+          <div class="board" id="board"></div>
+          <div class="hand-row">
+            <div>
+              <div class="seat" id="villainInfo">CO · 100BB</div>
+              <p class="hint" id="handLine">CO open, Hero call BTN</p>
+            </div>
+            <div class="hole-cards" id="heroCards"></div>
+          </div>
+        </article>
+
+        <section class="gto-panel">
+          <div class="gto-head">
+            <strong>实时胜率估计</strong>
+            <span id="equityText">54%</span>
+          </div>
+          <div class="bar" aria-label="胜率条">
+            <span id="equityBar"></span>
+          </div>
+          <p class="hint" id="equityHint" style="margin-top: 10px;">
+            当前牌面有位置优势，范围对抗略领先。
+          </p>
+          <div class="action-grid" id="actionGrid"></div>
+          <div class="result" id="resultBox"></div>
+        </section>
+      </section>
+
+      <section class="screen" id="tables">
+        <div class="section-title">
+          <h2>GTO 表格</h2>
+          <span>胜率与频率参考</span>
+        </div>
+        <div class="tabs">
+          <button class="tab active" data-table="preflop">起手牌</button>
+          <button class="tab" data-table="postflop">牌型</button>
+          <button class="tab" data-table="draws">听牌</button>
+        </div>
+        <div class="panel" style="padding: 14px;">
+          <div id="tableContent"></div>
+        </div>
+        <p class="notice">表格用于学习常见趋势，实际策略需结合位置、有效筹码、下注尺度与对手范围。</p>
+      </section>
+
+      <section class="screen" id="simulator">
+        <div class="section-title">
+          <h2>牌局模拟</h2>
+          <span>自定义行动路线</span>
+        </div>
+        <div class="panel" style="padding: 16px;">
+          <div class="form-grid">
+            <label>
+              本人位置
+              <select id="heroSeat">
+                <option>BTN</option>
+                <option>CO</option>
+                <option>HJ</option>
+                <option>SB</option>
+                <option>BB</option>
+              </select>
+            </label>
+            <label>
+              本人手牌
+              <input id="simHand" value="As Ks" placeholder="例如 As Ks" />
+            </label>
+            <label>
+              公共牌
+              <input id="simBoard" value="Qs Jh 4c" placeholder="例如 Qs Jh 4c" />
+            </label>
+            <label>
+              行动路线
+              <textarea id="simLine">CO open 2.5BB, BTN 3bet 8BB, CO call. Flop check to hero.</textarea>
+            </label>
+            <label>
+              玩家数量
+              <select id="playerCount">
+                <option>2</option>
+                <option selected>6</option>
+                <option>9</option>
+              </select>
+            </label>
+            <button class="action primary" id="analyzeButton">分析本人最优行动</button>
+          </div>
+        </div>
+        <div class="result show" id="simResult" style="display: block;">
+          <h3>推荐：小尺度持续下注 33% 底池</h3>
+          <p>AKs 在 Q-J-4 牌面拥有强后门与两高张阻断，作为 3bet 方可用小尺度保持范围优势，同时控制被 check-raise 的风险。</p>
+        </div>
+      </section>
+    </main>
+
+    <nav class="bottom-nav" aria-label="底部导航">
+      <button class="nav-item active" data-screen="home"><b>⌂</b>首页</button>
+      <button class="nav-item" data-screen="practice"><b>▶</b>练习</button>
+      <button class="nav-item" data-screen="tables"><b>▦</b>表格</button>
+      <button class="nav-item" data-screen="simulator"><b>◎</b>模拟</button>
+    </nav>
+  </div>
+
+  <script>
+    const screens = [...document.querySelectorAll(".screen")];
+    const navItems = [...document.querySelectorAll(".nav-item")];
+    const moduleButtons = [...document.querySelectorAll("[data-screen]")];
+    const backButton = document.querySelector("#backButton");
+    const screenTitle = document.querySelector("#screenTitle");
+    const screenSubtitle = document.querySelector("#screenSubtitle");
+    const challengeList = document.querySelector("#challengeList");
+    const boardEl = document.querySelector("#board");
+    const heroCardsEl = document.querySelector("#heroCards");
+    const actionGrid = document.querySelector("#actionGrid");
+    const resultBox = document.querySelector("#resultBox");
+    const equityText = document.querySelector("#equityText");
+    const equityBar = document.querySelector("#equityBar");
+    const equityHint = document.querySelector("#equityHint");
+    const handPot = document.querySelector("#handPot");
+    const villainInfo = document.querySelector("#villainInfo");
+    const handLine = document.querySelector("#handLine");
+
+    const titles = {
+      home: ["GTO Ace", "德州扑克训练系统"],
+      profile: ["用户信息", "训练画像与学习目标"],
+      practice: ["开始练习", "像残局一样训练关键决策"],
+      hand: ["残局决策", "先思考，再对照 GTO"],
+      tables: ["GTO 表格", "胜率与频率参考"],
+      simulator: ["牌局模拟", "自定义手牌与行动路线"]
+    };
+
+    const challenges = [
+      {
+        id: 1,
+        title: "BTN 单挑翻牌圈",
+        tag: "持续下注",
+        pot: "底池 18.5 BB · 翻牌圈",
+        villain: "CO · 100BB",
+        line: "CO open 2.5BB, BTN call. Flop check to Hero.",
+        hero: ["A♠", "Q♠"],
+        board: ["Q♦", "7♠", "3♣"],
+        equity: 72,
+        hint: "顶对强踢脚并带后门同花，面对过牌可以高频下注。",
+        actions: ["过牌", "下注 33%", "下注 75%", "弃牌"],
+        best: "下注 33%",
+        reason: "GTO 倾向小尺度高频下注。Hero 拥有范围与牌力优势，小注能从 7x、口袋对子和后门听牌处获得价值，同时保留对手较弱范围。"
+      },
+      {
+        id: 2,
+        title: "BB 防守转牌圈",
+        tag: "听牌半诈唬",
+        pot: "底池 24 BB · 转牌圈",
+        villain: "BTN · 86BB",
+        line: "BTN c-bet flop, BB call. Turn Hero to act.",
+        hero: ["9♥", "8♥"],
+        board: ["J♥", "7♣", "2♥", "T♠"],
+        equity: 48,
+        hint: "顺子成牌并带同花潜力，但范围仍需保护过牌线。",
+        actions: ["过牌", "下注 50%", "全下", "弃牌"],
+        best: "过牌",
+        reason: "虽然 Hero 已成顺子，但 BB 范围需要保留强牌保护。过牌诱导对手继续下注，能让空气牌与一对牌继续投入。"
+      },
+      {
+        id: 3,
+        title: "河牌薄价值",
+        tag: "价值下注",
+        pot: "底池 46 BB · 河牌圈",
+        villain: "SB · 62BB",
+        line: "Hero bet flop and turn. River SB checks.",
+        hero: ["K♣", "Q♣"],
+        board: ["K♦", "9♠", "5♣", "2♥", "8♣"],
+        equity: 67,
+        hint: "顶对好踢脚，阻断部分强 K，适合薄价值下注。",
+        actions: ["过牌", "下注 33%", "下注 80%", "全下"],
+        best: "下注 33%",
+        reason: "河牌没有明显改变坚果结构，小尺度价值下注能被 Kx 弱踢脚和 9x 部分跟注，同时避免把对手范围压缩到更强牌。"
+      }
+    ];
+
+    const tableData = {
+      preflop: [
+        ["AA", "85%", "hot"], ["KK", "82%", "hot"], ["QQ", "79%", "hot"], ["AKs", "67%", "hot"], ["AQs", "66%", "hot"],
+        ["JJ", "77%", "mid"], ["TT", "75%", "mid"], ["AKo", "65%", "mid"], ["KQs", "63%", "mid"], ["AJs", "64%", "mid"],
+        ["99", "72%", ""], ["ATs", "62%", ""], ["QJs", "60%", ""], ["T9s", "54%", ""], ["76s", "48%", ""]
+      ],
+      postflop: [
+        ["暗三条+", "85-95%"], ["两对", "74-88%"], ["顶对强踢脚", "62-78%"], ["中对", "38-55%"],
+        ["弱对", "24-42%"], ["A 高摊牌价值", "18-35%"], ["空气牌", "5-18%"]
+      ],
+      draws: [
+        ["同花听牌", "约 35%"], ["开放顺听", "约 32%"], ["双头顺+同花", "45-56%"], ["卡顺", "约 16%"],
+        ["两高张+后门", "22-34%"], ["强组合听牌", "50%+"]
+      ]
+    };
+
+    let currentScreen = "home";
+    let previousScreen = "home";
+    let currentChallenge = challenges[0];
+
+    function showScreen(id, fromBack = false) {
+      previousScreen = fromBack ? "home" : currentScreen;
+      currentScreen = id;
+      screens.forEach(screen => screen.classList.toggle("active", screen.id === id));
+      navItems.forEach(item => item.classList.toggle("active", item.dataset.screen === id));
+      const [title, subtitle] = titles[id] || titles.home;
+      screenTitle.textContent = title;
+      screenSubtitle.textContent = subtitle;
+      backButton.classList.toggle("visible", id !== "home");
+      document.querySelector(".app").scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    function cardHtml(card) {
+      const red = card.includes("♥") || card.includes("♦");
+      return `<div class="playing-card ${red ? "red" : ""}">${card}</div>`;
+    }
+
+    function renderChallenges() {
+      challengeList.innerHTML = challenges.map(item => `
+        <button class="challenge card" data-level="${item.id}">
+          <span class="level-badge">${item.id}</span>
+          <span>
+            <h3>${item.title}</h3>
+            <p class="hint">${item.line}</p>
+          </span>
+          <span class="tag">${item.tag}</span>
+        </button>
+      `).join("");
+      challengeList.querySelectorAll("[data-level]").forEach(button => {
+        button.addEventListener("click", () => {
+          const level = Number(button.dataset.level);
+          currentChallenge = challenges.find(item => item.id === level);
+          renderHand(currentChallenge);
+          showScreen("hand");
+        });
+      });
+    }
+
+    function renderHand(item) {
+      resultBox.classList.remove("show");
+      resultBox.innerHTML = "";
+      handPot.textContent = item.pot;
+      villainInfo.textContent = item.villain;
+      handLine.textContent = item.line;
+      boardEl.innerHTML = item.board.map(cardHtml).join("");
+      heroCardsEl.innerHTML = item.hero.map(cardHtml).join("");
+      equityText.textContent = `${item.equity}%`;
+      equityBar.style.setProperty("--value", `${item.equity}%`);
+      equityHint.textContent = item.hint;
+      actionGrid.innerHTML = item.actions.map(action => `
+        <button class="action ${action === item.best ? "primary" : ""}" data-action="${action}">${action}</button>
+      `).join("");
+      actionGrid.querySelectorAll("[data-action]").forEach(button => {
+        button.addEventListener("click", () => showResult(button.dataset.action));
+      });
+    }
+
+    function showResult(action) {
+      const isBest = action === currentChallenge.best;
+      resultBox.innerHTML = `
+        <h3>${isBest ? "选择优秀" : "GTO 更推荐：" + currentChallenge.best}</h3>
+        <p>${isBest ? currentChallenge.reason : `你选择了「${action}」。${currentChallenge.reason}`}</p>
+      `;
+      resultBox.classList.add("show");
+    }
+
+    function renderTable(type) {
+      const target = document.querySelector("#tableContent");
+      if (type === "preflop") {
+        target.innerHTML = `<div class="matrix">${tableData.preflop.map(([hand, odds, cls]) => `
+          <div class="cell ${cls}">
+            <strong>${hand}</strong>
+            <span>${odds}</span>
+          </div>
+        `).join("")}</div>`;
+        return;
+      }
+      target.innerHTML = `<div class="odds-table">${tableData[type].map(([name, odds]) => `
+        <div class="odds-row">
+          <strong>${name}</strong>
+          <span>${odds}</span>
+        </div>
+      `).join("")}</div>`;
+    }
+
+    function analyzeSimulation() {
+      const seat = document.querySelector("#heroSeat").value;
+      const hand = document.querySelector("#simHand").value.trim();
+      const board = document.querySelector("#simBoard").value.trim();
+      const line = document.querySelector("#simLine").value.trim().toLowerCase();
+      const result = document.querySelector("#simResult");
+
+      let recommendation = "推荐：过牌观察，保留范围弹性";
+      let reason = `${seat} 持有 ${hand || "未知手牌"}，公共牌为 ${board || "未输入"}。当前信息不足时，GTO 会优先选择不暴露范围的低方差路线。`;
+
+      if (line.includes("3bet") || line.includes("加注")) {
+        recommendation = "推荐：小尺度持续下注 25%-33% 底池";
+        reason = "作为进攻方，你的范围包含更多高对和强 Ax。小尺度下注能利用范围优势，同时让弱牌和后门听牌继续承担压力。";
+      }
+
+      if (hand.toLowerCase().includes("s") && board.toLowerCase().includes("h")) {
+        reason += " 若存在同花或顺子后门，可以提高半诈唬频率，但仍要控制下注尺度。";
+      }
+
+      if (line.includes("river") || line.includes("河")) {
+        recommendation = "推荐：根据阻断牌选择薄价值或抓诈";
+        reason = "河牌节点需要减少自动下注。若阻断对手强牌且能被更差牌跟注，选择小尺度价值；否则保留抓诈范围。";
+      }
+
+      result.innerHTML = `<h3>${recommendation}</h3><p>${reason}</p>`;
+      result.classList.add("show");
+    }
+
+    moduleButtons.forEach(button => {
+      button.addEventListener("click", () => {
+        const target = button.dataset.screen;
+        if (target) showScreen(target);
+      });
+    });
+
+    backButton.addEventListener("click", () => {
+      showScreen(currentScreen === "hand" ? "practice" : "home", true);
+    });
+
+    document.querySelectorAll(".tab").forEach(tab => {
+      tab.addEventListener("click", () => {
+        document.querySelectorAll(".tab").forEach(item => item.classList.remove("active"));
+        tab.classList.add("active");
+        renderTable(tab.dataset.table);
+      });
+    });
+
+    document.querySelector("#analyzeButton").addEventListener("click", analyzeSimulation);
+
+    renderChallenges();
+    renderTable("preflop");
+    renderHand(currentChallenge);
+
+    if ("serviceWorker" in navigator) {
+      window.addEventListener("load", () => {
+        navigator.serviceWorker.register("./service-worker.js").catch(error => {
+          console.warn("Service Worker 注册失败：", error);
+        });
+      });
+    }
+  </script>
+</body>
+</html>
